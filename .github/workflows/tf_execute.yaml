@@ -201,7 +201,6 @@ jobs:
           terraform fmt -check
         fi
       working-directory: ${{ inputs.terraform_working_directory }}
-      continue-on-error: true
 
     - name: Terraform Validate
       if: ${{ steps.set_execution_type.outputs.type == 'plan' }}
@@ -222,9 +221,9 @@ jobs:
         PLAN_OUTPUT_FILE: ${{ runner.temp }}/tf_plan_output.txt
       run: |
         if [[ "${{ inputs.use_opentofu }}" == "true" ]]; then
-          PLAN_OUTPUT=$(tofu plan -no-color -input=false 2>&1) || true
+          PLAN_OUTPUT=$(tofu plan -no-color -input=false 2>&1); EXIT_CODE=$?
         else
-          PLAN_OUTPUT=$(terraform plan -no-color -input=false 2>&1) || true
+          PLAN_OUTPUT=$(terraform plan -no-color -input=false 2>&1); EXIT_CODE=$?
         fi
         echo "$PLAN_OUTPUT" \
           | grep -vE 'Refreshing state\.\.\.|: Reading\.\.\.|: Read complete after' \
@@ -236,7 +235,7 @@ jobs:
           | sed 's/^      + /  + /' \
           | sed 's/^      ~ /  ! /' \
           > "$PLAN_OUTPUT_FILE"
-      continue-on-error: true
+        exit $EXIT_CODE
 
     - name: Terraform Apply
       if: ${{ steps.set_execution_type.outputs.type == 'apply' }}
@@ -246,9 +245,9 @@ jobs:
         APPLY_OUTPUT_FILE: ${{ runner.temp }}/tf_apply_output.txt
       run: |
         if [[ "${{ inputs.use_opentofu }}" == "true" ]]; then
-          APPLY_OUTPUT=$(tofu apply -auto-approve -no-color -input=false 2>&1) || true
+          APPLY_OUTPUT=$(tofu apply -auto-approve -no-color -input=false 2>&1); EXIT_CODE=$?
         else
-          APPLY_OUTPUT=$(terraform apply -auto-approve -no-color -input=false 2>&1) || true
+          APPLY_OUTPUT=$(terraform apply -auto-approve -no-color -input=false 2>&1); EXIT_CODE=$?
         fi
         echo "$APPLY_OUTPUT" \
           | grep -vE 'Refreshing state\.\.\.|: Reading\.\.\.|: Read complete after' \
@@ -260,7 +259,7 @@ jobs:
           | sed 's/^      + /  + /' \
           | sed 's/^      ~ /  ! /' \
           > "$APPLY_OUTPUT_FILE"
-      continue-on-error: true
+        exit $EXIT_CODE
 
     # - name: Publish Terraform Plan Artifact
     #   uses: actions/upload-artifact@v3
